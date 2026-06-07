@@ -5914,25 +5914,27 @@ Expected: commit succeeds with the conventional-commit message `docs: add implem
 - Create: `infra/incident.patch`
 - Test: `infra/incident.patch`
 
-- [ ] **Step 1: Write the incident patch file**
+- [ ] **Step 1: Generate the incident patch from the real backend**
 
-  Create `infra/incident.patch` with exactly this content:
+  Generate the patch from the actual Phase 1 backend so the file paths **and** hunk line numbers are correct and `git apply` anchors it without fuzz. Do **not** hand-write the hunk header with a placeholder start line such as `@@ -1,6 +1,6 @@` — an incorrect `@@` start line makes `git apply` fail even with `--recount`, because `--recount` only recomputes the line *counts*, not the start line.
 
-  ```diff
-  diff --git a/app/backend/app/main.py b/app/backend/app/main.py
-  --- a/app/backend/app/main.py
-  +++ b/app/backend/app/main.py
-  @@ -1,6 +1,6 @@
-   @app.get("/todos", response_model=list[Todo])
-   def get_todos(sort: Literal["priority", "created"] = "created") -> list[Todo]:
-       todos = list_todos()
-       if sort == "priority":
-  -        return sorted(todos, key=lambda todo: (PRIORITY_RANK[todo.priority.value], todo.created_at))
-  +        return sorted(todos, key=lambda todo: (PRIORITY_RANK[f"{todo.priority.value}_rank"], todo.created_at))
-       return todos
+  ```bash
+  # 1. Break only the priority-sort lookup in the real handler
+  sed -i 's/PRIORITY_RANK\[todo.priority.value\]/PRIORITY_RANK[f"{todo.priority.value}_rank"]/' app/backend/app/main.py
+  # 2. Capture the change as a patch
+  git diff -- app/backend/app/main.py > infra/incident.patch
+  # 3. Restore the working tree (the patch is now stored in infra/incident.patch)
+  git checkout -- app/backend/app/main.py
   ```
 
-  > The `git apply` commands below use `--recount`, so the `@@` hunk line numbers do not need to match the real file — git locates the change by the surrounding context lines, which are copied verbatim from the Phase 1 `app/backend/app/main.py`.
+  The resulting `infra/incident.patch` changes exactly this line in `get_todos`:
+
+  ```diff
+  -        return sorted(todos, key=lambda todo: (PRIORITY_RANK[todo.priority.value], todo.created_at))
+  +        return sorted(todos, key=lambda todo: (PRIORITY_RANK[f"{todo.priority.value}_rank"], todo.created_at))
+  ```
+
+  > Because the patch is generated from the real file, its `@@` hunk header carries the correct start line. The apply commands below still pass `--recount` as belt-and-suspenders for minor participant-side line drift, but they now also succeed with a plain `git apply infra/incident.patch`.
 
 - [ ] **Step 2: Check the patch applies to the Phase 1 backend**
 
@@ -5971,16 +5973,16 @@ Expected: commit succeeds with the conventional-commit message `docs: add implem
 - Modify: `app/backend/app/main.py` on branch `broken-priority-handler`
 - Test: `app/backend/app/main.py`
 
-- [ ] **Step 1: Create the incident branch from main**
+- [ ] **Step 1: Create the incident branch from the integration branch**
 
-  Run:
+  Cut the branch from the branch that actually contains the full backend — the integration branch that becomes `main`. During initial authoring the backend lives on `feat/workshop-implementation` (it has not been merged to `main` yet), so branch from there; branching from an empty `main` would leave `app/backend/app/main.py` absent and the next step's `git apply` would fail. In the published reference repo this branch sits exactly one commit ahead of `main`.
 
   ```bash
-  git switch main
+  git switch feat/workshop-implementation
   git switch -c broken-priority-handler
   ```
 
-  Expected: `git branch --show-current` prints `broken-priority-handler`.
+  Expected: `git branch --show-current` prints `broken-priority-handler`, and `app/backend/app/main.py` exists on this branch (the patch in the next step needs it).
 
 - [ ] **Step 2: Apply the standalone patch**
 
@@ -6040,6 +6042,16 @@ Expected: commit succeeds with the conventional-commit message `docs: add implem
   ```
 
   Expected: the `broken-priority-handler` branch has one commit that deliberately breaks only the priority-sort handler.
+
+- [ ] **Step 6: Return to the integration branch**
+
+  Run:
+
+  ```bash
+  git switch feat/workshop-implementation
+  ```
+
+  Expected: `git branch --show-current` prints `feat/workshop-implementation`. All remaining Phase 6 tasks (6.3–6.9) are authored here; the `broken-priority-handler` branch is left in place as a deliverable.
 
 ### Task 6.3: Create the SRE incident issue template
 
