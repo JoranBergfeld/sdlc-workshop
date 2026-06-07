@@ -1,0 +1,13 @@
+diff --git a/app/backend/app/main.py b/app/backend/app/main.py
+index 70128a9..3b850b4 100644
+--- a/app/backend/app/main.py
++++ b/app/backend/app/main.py
+@@ -65,7 +65,7 @@ def version() -> dict[str, str]:
+ def get_todos(sort: Literal["priority", "created"] = "created") -> list[Todo]:
+     todos = list_todos()
+     if sort == "priority":
+-        return sorted(todos, key=lambda todo: (PRIORITY_RANK[todo.priority.value], todo.created_at))
++        return sorted(todos, key=lambda todo: (PRIORITY_RANK[f"{todo.priority.value}_rank"], todo.created_at))
+     return todos
+ 
+ 
