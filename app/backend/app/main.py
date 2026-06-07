@@ -31,6 +31,26 @@ app.add_middleware(
 )
 
 
+def _configure_telemetry(fastapi_app: FastAPI) -> bool:
+    """Enable Azure Monitor request/exception telemetry when a connection string is present.
+
+    Activated in Azure (the Container App injects APPLICATIONINSIGHTS_CONNECTION_STRING).
+    Imports are lazy so local dev and tests do not require the Azure packages at import time.
+    """
+    connection_string = os.environ.get("APPLICATIONINSIGHTS_CONNECTION_STRING")
+    if not connection_string:
+        return False
+    from azure.monitor.opentelemetry import configure_azure_monitor
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+
+    configure_azure_monitor(connection_string=connection_string)
+    FastAPIInstrumentor.instrument_app(fastapi_app)
+    return True
+
+
+TELEMETRY_ENABLED = _configure_telemetry(app)
+
+
 @app.get("/health")
 def health() -> dict[str, str]:
     return {"status": "ok"}
