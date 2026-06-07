@@ -1,0 +1,145 @@
+name: CD
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+env:
+  IMAGE_REPOSITORY: todo-backend
+
+jobs:
+  deploy:
+    name: Deploy Azure app
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Azure login
+        uses: azure/login@v2
+        with:
+          creds: ${{ secrets.AZURE_CREDENTIALS }}
+
+      - name: Resolve deployed Azure resources
+        id: azure
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          RESOURCE_GROUP="${{ vars.AZURE_RESOURCE_GROUP }}"
+          if [[ -z "$RESOURCE_GROUP" ]]; then
+            echo "Set repository variable AZURE_RESOURCE_GROUP to the deployed workshop resource group." >&2
+            exit 1
+          fi
+
+          ACR_LOGIN_SERVER=$(az acr list \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "[?tags.workshop=='sdlc'].loginServer | [0]" \
+            -o tsv)
+
+          ACA_APP_NAME=$(az containerapp list \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "[?tags.workshop=='sdlc' && tags.component=='backend'].name | [0]" \
+            -o tsv)
+
+          SWA_NAME=$(az staticwebapp list \
+            --resource-group "$RESOURCE_GROUP" \
+            --query "[?tags.workshop=='sdlc' && tags.component=='frontend'].name | [0]" \
+            -o tsv)
+
+          if [[ -z "$ACR_LOGIN_SERVER" || -z "$ACA_APP_NAME" || -z "$SWA_NAME" ]]; then
+            echo "Could not resolve ACR, Container App, and Static Web App from workshop=sdlc tags." >&2
+            exit 1
+          fi
+
+          BACKEND_HOSTNAME=$(az containerapp show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$ACA_APP_NAME" \
+            --query properties.configuration.ingress.fqdn \
+            -o tsv)
+
+          SWA_HOSTNAME=$(az staticwebapp show \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$SWA_NAME" \
+            --query defaultHostname \
+            -o tsv)
+
+          SWA_TOKEN=$(az staticwebapp secrets list \
+            --resource-group "$RESOURCE_GROUP" \
+            --name "$SWA_NAME" \
+            --query properties.apiKey \
+            -o tsv)
+
+          if [[ -z "$BACKEND_HOSTNAME" || -z "$SWA_HOSTNAME" || -z "$SWA_TOKEN" ]]; then
+            echo "Could not resolve backend hostname, SWA hostname, or SWA deployment token." >&2
+            exit 1
+          fi
+
+          echo "::add-mask::$SWA_TOKEN"
+          {
+            echo "resource-group=$RESOURCE_GROUP"
+            echo "acr-login-server=$ACR_LOGIN_SERVER"
+            echo "aca-app-name=$ACA_APP_NAME"
+            echo "swa-token=$SWA_TOKEN"
+            echo "backend-url=https://$BACKEND_HOSTNAME"
+            echo "frontend-origin=https://$SWA_HOSTNAME"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Build and push backend image
+        id: backend-image
+        shell: bash
+        env:
+          ACR_LOGIN_SERVER: ${{ steps.azure.outputs.acr-login-server }}
+        run: |
+          set -euo pipefail
+
+          ACR_NAME="${ACR_LOGIN_SERVER%%.*}"
+          IMAGE="$ACR_LOGIN_SERVER/$IMAGE_REPOSITORY:${{ github.sha }}"
+
+          az acr login --name "$ACR_NAME"
+          docker build --build-arg BUILD_SHA="${{ github.sha }}" --tag "$IMAGE" app/backend
+          docker push "$IMAGE"
+
+          echo "image=$IMAGE" >> "$GITHUB_OUTPUT"
+
+      - name: Update Azure Container App
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          az containerapp update \
+            --resource-group "${{ steps.azure.outputs.resource-group }}" \
+            --name "${{ steps.azure.outputs.aca-app-name }}" \
+            --image "${{ steps.backend-image.outputs.image }}" \
+            --set-env-vars BUILD_SHA="${{ github.sha }}" FRONTEND_ORIGIN="${{ steps.azure.outputs.frontend-origin }}"
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: app/frontend/package-lock.json
+
+      - name: Build frontend
+        working-directory: app/frontend
+        env:
+          VITE_API_BASE_URL: ${{ steps.azure.outputs.backend-url }}
+        run: |
+          npm ci
+          npm run build
+
+      - name: Deploy frontend to Azure Static Web Apps
+        shell: bash
+        env:
+          SWA_TOKEN: ${{ steps.azure.outputs.swa-token }}
+        run: |
+          set -euo pipefail
+
+          npm exec --yes --package @azure/static-web-apps-cli@latest -- swa deploy app/frontend/dist \
+            --deployment-token "$SWA_TOKEN" \
+            --env production
