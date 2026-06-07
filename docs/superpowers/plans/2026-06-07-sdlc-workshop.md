@@ -6059,15 +6059,15 @@ Expected: commit succeeds with the conventional-commit message `docs: add implem
 - Create: `.github/ISSUE_TEMPLATE/sre-incident.md`
 - Test: `.github/ISSUE_TEMPLATE/sre-incident.md`
 
-- [ ] **Step 1: Return to main before adding docs**
+- [ ] **Step 1: Confirm you are on the integration branch**
 
-  Run:
+  Tasks 6.3–6.9 are authored on the integration branch (`feat/workshop-implementation`) — the same branch you returned to at the end of Task 6.2, and the branch that becomes `main`. Confirm it before adding docs (do **not** switch to `main`, which does not yet contain the app):
 
   ```bash
-  git switch main
+  git switch feat/workshop-implementation
   ```
 
-  Expected: `git branch --show-current` prints `main`.
+  Expected: `git branch --show-current` prints `feat/workshop-implementation`.
 
 - [ ] **Step 2: Write the issue template**
 
