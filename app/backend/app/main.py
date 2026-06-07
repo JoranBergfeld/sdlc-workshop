@@ -1,12 +1,13 @@
 import os
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
-from .models import PRIORITY_RANK, Todo, TodoCreate
+from .models import PRIORITY_RANK, Todo, TodoCreate, TodoUpdate
 from .store import create_todo as store_create_todo
 from .store import list_todos
+from .store import update_todo as store_update_todo
 from .version import get_version
 
 
@@ -50,3 +51,11 @@ def get_todos(sort: Literal["priority", "created"] = "created") -> list[Todo]:
 @app.post("/todos", response_model=Todo, status_code=201)
 def post_todo(payload: TodoCreate) -> Todo:
     return store_create_todo(title=payload.title, priority=payload.priority)
+
+
+@app.patch("/todos/{todo_id}", response_model=Todo)
+def patch_todo(todo_id: str, payload: TodoUpdate) -> Todo:
+    updated = store_update_todo(todo_id, payload.model_dump(exclude_unset=True))
+    if updated is None:
+        raise HTTPException(status_code=404, detail="Todo not found")
+    return updated

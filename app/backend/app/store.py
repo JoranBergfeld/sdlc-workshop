@@ -58,4 +58,13 @@ def create_todo(title: str, priority: Priority) -> Todo:
     return todo
 
 
+def update_todo(todo_id: str, updates: dict[str, object]) -> Todo | None:
+    for index, todo in enumerate(_todos):
+        if todo.id == todo_id:
+            updated = todo.model_copy(update=updates)
+            _todos[index] = updated
+            return updated
+    return None
+
+
 seed()

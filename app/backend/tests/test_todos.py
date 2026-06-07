@@ -82,3 +82,32 @@ def test_list_todos_sort_priority_orders_high_medium_low() -> None:
         "medium",
         "low",
     ]
+
+
+def test_patch_todo_updates_partial_fields() -> None:
+    created = client.post(
+        "/todos",
+        json={"title": "Add sort toggle", "priority": "low"},
+    ).json()
+
+    response = client.patch(
+        f"/todos/{created['id']}",
+        json={"completed": True, "priority": "high"},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["id"] == created["id"]
+    assert body["title"] == "Add sort toggle"
+    assert body["completed"] is True
+    assert body["priority"] == "high"
+
+    listed = next(todo for todo in client.get("/todos").json() if todo["id"] == created["id"])
+    assert listed == body
+
+
+def test_patch_todo_returns_404_for_missing_id() -> None:
+    response = client.patch("/todos/missing-id", json={"completed": True})
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Todo not found"}
