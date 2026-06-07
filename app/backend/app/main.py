@@ -1,11 +1,12 @@
 import os
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException
+from fastapi import FastAPI, HTTPException, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 
 from .models import PRIORITY_RANK, Todo, TodoCreate, TodoUpdate
 from .store import create_todo as store_create_todo
+from .store import delete_todo as store_delete_todo
 from .store import list_todos
 from .store import update_todo as store_update_todo
 from .version import get_version
@@ -59,3 +60,11 @@ def patch_todo(todo_id: str, payload: TodoUpdate) -> Todo:
     if updated is None:
         raise HTTPException(status_code=404, detail="Todo not found")
     return updated
+
+
+@app.delete("/todos/{todo_id}", status_code=status.HTTP_204_NO_CONTENT)
+def delete_todo(todo_id: str) -> Response:
+    deleted = store_delete_todo(todo_id)
+    if not deleted:
+        raise HTTPException(status_code=404, detail="Todo not found")
+    return Response(status_code=status.HTTP_204_NO_CONTENT)

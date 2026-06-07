@@ -111,3 +111,21 @@ def test_patch_todo_returns_404_for_missing_id() -> None:
 
     assert response.status_code == 404
     assert response.json() == {"detail": "Todo not found"}
+
+
+def test_delete_todo_returns_204_and_removes_item() -> None:
+    created = client.post("/todos", json={"title": "Delete me"}).json()
+
+    response = client.delete(f"/todos/{created['id']}")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    ids = [todo["id"] for todo in client.get("/todos").json()]
+    assert created["id"] not in ids
+
+
+def test_delete_todo_returns_404_for_missing_id() -> None:
+    response = client.delete("/todos/missing-id")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Todo not found"}

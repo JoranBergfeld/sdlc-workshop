@@ -67,4 +67,12 @@ def update_todo(todo_id: str, updates: dict[str, object]) -> Todo | None:
     return None
 
 
+def delete_todo(todo_id: str) -> bool:
+    for index, todo in enumerate(_todos):
+        if todo.id == todo_id:
+            del _todos[index]
+            return True
+    return False
+
+
 seed()
