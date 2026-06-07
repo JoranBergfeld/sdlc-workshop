@@ -26,7 +26,10 @@ else
   printf 'Resource group %s does not exist.\n' "$RESOURCE_GROUP"
 fi
 
-log "Listing leftover resources tagged workshop=sdlc"
+log "Listing leftover resources tagged workshop=sdlc (subscription-wide)"
+# NOTE: this sweep is intentionally subscription-wide to catch resources that
+# leaked outside $RESOURCE_GROUP. In a shared subscription it will also match
+# other workshop=sdlc instances — review the table below before it deletes.
 az resource list \
   --tag workshop=sdlc \
   --query "[].{name:name,type:type,resourceGroup:resourceGroup,id:id}" \

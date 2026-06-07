@@ -4,6 +4,8 @@ set -euo pipefail
 ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 RESOURCE_GROUP="${RESOURCE_GROUP:-rg-sdlc-workshop}"
 IMAGE_REPOSITORY="${IMAGE_REPOSITORY:-todo-backend}"
+# Defaults to the current HEAD. During the Operate loop HEAD may be the broken
+# commit, so pass GOOD_BUILD_SHA (or GOOD_IMAGE) to roll back to a known-good build.
 GOOD_BUILD_SHA="${GOOD_BUILD_SHA:-$(git -C "$ROOT_DIR" rev-parse HEAD)}"
 
 log() {

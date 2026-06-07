@@ -78,12 +78,20 @@ BACKEND_URL=$(az deployment group show \
   --resource-group "$RESOURCE_GROUP" \
   --query properties.outputs.backendUrl.value \
   -o tsv)
+if [[ -z "$BACKEND_URL" ]]; then
+  printf 'Deployment did not return a backend URL.\n' >&2
+  exit 1
+fi
 
 SWA_URL=$(az deployment group show \
   --name infra \
   --resource-group "$RESOURCE_GROUP" \
   --query properties.outputs.swaUrl.value \
   -o tsv)
+if [[ -z "$SWA_URL" ]]; then
+  printf 'Deployment did not return a Static Web App URL.\n' >&2
+  exit 1
+fi
 
 if [[ -z "${FRONTEND_ORIGIN:-}" ]]; then
   FRONTEND_ORIGIN="$SWA_URL"
