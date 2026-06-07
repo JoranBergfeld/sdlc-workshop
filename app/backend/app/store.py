@@ -52,4 +52,10 @@ def list_todos() -> list[Todo]:
     return list(_todos)
 
 
+def create_todo(title: str, priority: Priority) -> Todo:
+    todo = Todo(title=title, priority=priority)
+    _todos.append(todo)
+    return todo
+
+
 seed()

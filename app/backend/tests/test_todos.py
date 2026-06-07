@@ -1,10 +1,22 @@
+import pytest
+from fastapi.testclient import TestClient
+
+from app.main import app
 from app.models import Priority
 from app.store import list_todos, reset_store
 
 
-def test_seeded_legacy_items_default_to_medium_priority() -> None:
+client = TestClient(app)
+
+
+@pytest.fixture(autouse=True)
+def reset_between_tests() -> None:
+    reset_store()
+    yield
     reset_store()
 
+
+def test_seeded_legacy_items_default_to_medium_priority() -> None:
     todos = list_todos()
 
     assert len(todos) == 3
@@ -17,4 +29,56 @@ def test_seeded_legacy_items_default_to_medium_priority() -> None:
         Priority.medium,
         Priority.medium,
         Priority.medium,
+    ]
+
+
+def test_create_todo_returns_201_and_defaults_to_medium() -> None:
+    response = client.post("/todos", json={"title": "Add priority selector"})
+
+    assert response.status_code == 201
+    body = response.json()
+    assert body["title"] == "Add priority selector"
+    assert body["completed"] is False
+    assert body["priority"] == "medium"
+    assert isinstance(body["id"], str)
+    assert isinstance(body["created_at"], str)
+
+
+def test_list_todos_keeps_created_order_by_default() -> None:
+    client.post("/todos", json={"title": "Low priority follow-up", "priority": "low"})
+    client.post("/todos", json={"title": "High priority outage fix", "priority": "high"})
+
+    response = client.get("/todos")
+
+    assert response.status_code == 200
+    assert [todo["title"] for todo in response.json()] == [
+        "Draft workshop plan",
+        "Review deployment guide",
+        "Rehearse SRE demo",
+        "Low priority follow-up",
+        "High priority outage fix",
+    ]
+
+
+def test_list_todos_sort_priority_orders_high_medium_low() -> None:
+    client.post("/todos", json={"title": "Low priority follow-up", "priority": "low"})
+    client.post("/todos", json={"title": "High priority outage fix", "priority": "high"})
+
+    response = client.get("/todos", params={"sort": "priority"})
+
+    assert response.status_code == 200
+    data = response.json()
+    assert [todo["title"] for todo in data] == [
+        "High priority outage fix",
+        "Draft workshop plan",
+        "Review deployment guide",
+        "Rehearse SRE demo",
+        "Low priority follow-up",
+    ]
+    assert [todo["priority"] for todo in data] == [
+        "high",
+        "medium",
+        "medium",
+        "medium",
+        "low",
     ]
