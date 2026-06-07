@@ -3,7 +3,7 @@ import type { Priority } from '../types';
 import { PrioritySelect } from './PrioritySelect';
 
 interface AddTodoFormProps {
-  onCreate: (title: string, priority: Priority) => Promise<void> | void;
+  onCreate: (title: string, priority: Priority) => Promise<boolean> | boolean;
 }
 
 export function AddTodoForm({ onCreate }: AddTodoFormProps) {
@@ -23,9 +23,11 @@ export function AddTodoForm({ onCreate }: AddTodoFormProps) {
     setIsSubmitting(true);
 
     try {
-      await onCreate(trimmedTitle, priority);
-      setTitle('');
-      setPriority('medium');
+      const created = await onCreate(trimmedTitle, priority);
+      if (created) {
+        setTitle('');
+        setPriority('medium');
+      }
     } finally {
       setIsSubmitting(false);
     }

@@ -36,15 +36,16 @@ export function App() {
       .catch(() => setVersion(null));
   }, []);
 
-  async function handleCreate(title: string, priority: Priority) {
+  async function handleCreate(title: string, priority: Priority): Promise<boolean> {
     setError(null);
 
     try {
       await createTodo(title, priority);
       await refreshTodos();
-    } catch (caughtError) {
+      return true;
+    } catch {
       setError('Could not create the todo. Try again after the backend is available.');
-      throw caughtError;
+      return false;
     }
   }
 

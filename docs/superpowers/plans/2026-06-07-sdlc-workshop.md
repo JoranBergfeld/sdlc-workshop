@@ -2239,11 +2239,12 @@ import { describe, expect, test, vi } from 'vitest';
 import { AddTodoForm } from '../components/AddTodoForm';
 
 describe('AddTodoForm', () => {
-  test('submitting calls createTodo with title and priority', async () => {
-    const createTodo = vi.fn().mockResolvedValue(undefined);
+  test('submitting calls createTodo with title and priority and clears on success', async () => {
+    const createTodo = vi.fn().mockResolvedValue(true);
     render(<AddTodoForm onCreate={createTodo} />);
 
-    fireEvent.change(screen.getByLabelText('Todo title'), {
+    const titleInput = screen.getByLabelText('Todo title') as HTMLInputElement;
+    fireEvent.change(titleInput, {
       target: { value: 'Ship the workshop app' },
     });
     fireEvent.change(screen.getByLabelText('Priority'), {
@@ -2254,6 +2255,25 @@ describe('AddTodoForm', () => {
     await waitFor(() => {
       expect(createTodo).toHaveBeenCalledWith('Ship the workshop app', 'high');
     });
+    await waitFor(() => {
+      expect(titleInput.value).toBe('');
+    });
+  });
+
+  test('keeps the typed title when creation fails', async () => {
+    const createTodo = vi.fn().mockResolvedValue(false);
+    render(<AddTodoForm onCreate={createTodo} />);
+
+    const titleInput = screen.getByLabelText('Todo title') as HTMLInputElement;
+    fireEvent.change(titleInput, {
+      target: { value: 'Retry me' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /add todo/i }));
+
+    await waitFor(() => {
+      expect(createTodo).toHaveBeenCalledWith('Retry me', 'medium');
+    });
+    expect(titleInput.value).toBe('Retry me');
   });
 });
 ```
@@ -2278,7 +2298,7 @@ import type { Priority } from '../types';
 import { PrioritySelect } from './PrioritySelect';
 
 interface AddTodoFormProps {
-  onCreate: (title: string, priority: Priority) => Promise<void> | void;
+  onCreate: (title: string, priority: Priority) => Promise<boolean> | boolean;
 }
 
 export function AddTodoForm({ onCreate }: AddTodoFormProps) {
@@ -2298,9 +2318,11 @@ export function AddTodoForm({ onCreate }: AddTodoFormProps) {
     setIsSubmitting(true);
 
     try {
-      await onCreate(trimmedTitle, priority);
-      setTitle('');
-      setPriority('medium');
+      const created = await onCreate(trimmedTitle, priority);
+      if (created) {
+        setTitle('');
+        setPriority('medium');
+      }
     } finally {
       setIsSubmitting(false);
     }
@@ -2435,15 +2457,16 @@ export function App() {
       .catch(() => setVersion(null));
   }, []);
 
-  async function handleCreate(title: string, priority: Priority) {
+  async function handleCreate(title: string, priority: Priority): Promise<boolean> {
     setError(null);
 
     try {
       await createTodo(title, priority);
       await refreshTodos();
-    } catch (caughtError) {
+      return true;
+    } catch {
       setError('Could not create the todo. Try again after the backend is available.');
-      throw caughtError;
+      return false;
     }
   }
 
@@ -2551,24 +2574,102 @@ Run: `cd app/frontend && npm run test -- src/__tests__/AddTodoForm.test.tsx`
 Expected: PASS with output containing:
 
 ```text
-✓ src/__tests__/AddTodoForm.test.tsx (1 test)
+✓ src/__tests__/AddTodoForm.test.tsx (2 tests)
 ```
 
-- [ ] **Step 6: Run the full frontend test suite**
+- [ ] **Step 6: Add an App-level create-failure test**
+
+This locks the async wiring so a failed create surfaces an error, retains the typed title, and never produces an unhandled promise rejection.
+
+Create `app/frontend/src/__tests__/App.test.tsx`:
+
+```tsx
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
+import { App } from '../App';
+import { createTodo, deleteTodo, getTodos, getVersion, updateTodo } from '../api';
+
+vi.mock('../api', () => ({
+  getTodos: vi.fn(),
+  getVersion: vi.fn(),
+  createTodo: vi.fn(),
+  updateTodo: vi.fn(),
+  deleteTodo: vi.fn(),
+}));
+
+const mockedGetTodos = vi.mocked(getTodos);
+const mockedGetVersion = vi.mocked(getVersion);
+const mockedCreateTodo = vi.mocked(createTodo);
+const mockedUpdateTodo = vi.mocked(updateTodo);
+const mockedDeleteTodo = vi.mocked(deleteTodo);
+
+const rejections: unknown[] = [];
+function trackRejection(event: PromiseRejectionEvent) {
+  rejections.push(event.reason);
+}
+
+beforeEach(() => {
+  rejections.length = 0;
+  window.addEventListener('unhandledrejection', trackRejection);
+  mockedGetTodos.mockResolvedValue([]);
+  mockedGetVersion.mockResolvedValue({ version: 'dev', commit: 'dev' });
+  mockedUpdateTodo.mockResolvedValue({
+    id: 'x',
+    title: 'x',
+    completed: true,
+    priority: 'medium',
+    created_at: '2026-06-07T09:00:00.000Z',
+  });
+  mockedDeleteTodo.mockResolvedValue(undefined);
+});
+
+afterEach(() => {
+  window.removeEventListener('unhandledrejection', trackRejection);
+  vi.clearAllMocks();
+});
+
+describe('App', () => {
+  test('surfaces an error and keeps input when creating a todo fails', async () => {
+    mockedCreateTodo.mockRejectedValue(new Error('backend down'));
+    render(<App />);
+
+    await waitFor(() => {
+      expect(screen.getByText('No todos yet.')).toBeTruthy();
+    });
+
+    const titleInput = screen.getByLabelText('Todo title') as HTMLInputElement;
+    fireEvent.change(titleInput, { target: { value: 'Retry me' } });
+    fireEvent.click(screen.getByRole('button', { name: /add todo/i }));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText('Could not create the todo. Try again after the backend is available.'),
+      ).toBeTruthy();
+    });
+
+    expect(titleInput.value).toBe('Retry me');
+
+    await new Promise((resolve) => setTimeout(resolve, 0));
+    expect(rejections).toEqual([]);
+  });
+});
+```
+
+- [ ] **Step 7: Run the full frontend test suite**
 
 Run: `cd app/frontend && npm run test`
 
 Expected: PASS with output containing:
 
 ```text
-Test Files  3 passed (3)
-Tests  9 passed (9)
+Test Files  4 passed (4)
+Tests  11 passed (11)
 ```
 
-- [ ] **Step 7: Commit the app wiring**
+- [ ] **Step 8: Commit the app wiring**
 
 ```bash
-git add app/frontend/src/components/SortToggle.tsx app/frontend/src/App.tsx && git commit -m "feat(frontend): wire todos app to api"
+git add app/frontend/src/components/SortToggle.tsx app/frontend/src/App.tsx app/frontend/src/components/AddTodoForm.tsx app/frontend/src/__tests__/AddTodoForm.test.tsx app/frontend/src/__tests__/App.test.tsx && git commit -m "feat(frontend): wire todos app to api"
 ```
 
 ### Task 2.9: Tag the "priority feature complete" skip-ahead checkpoint
