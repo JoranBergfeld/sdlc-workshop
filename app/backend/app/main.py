@@ -76,7 +76,7 @@ def post_todo(payload: TodoCreate) -> Todo:
 
 @app.patch("/todos/{todo_id}", response_model=Todo)
 def patch_todo(todo_id: str, payload: TodoUpdate) -> Todo:
-    updated = store_update_todo(todo_id, payload.model_dump(exclude_unset=True))
+    updated = store_update_todo(todo_id, payload.model_dump(exclude_unset=True, exclude_none=True))
     if updated is None:
         raise HTTPException(status_code=404, detail="Todo not found")
     return updated

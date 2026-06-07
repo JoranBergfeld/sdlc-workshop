@@ -106,6 +106,26 @@ def test_patch_todo_updates_partial_fields() -> None:
     assert listed == body
 
 
+def test_patch_todo_ignores_explicit_null_fields() -> None:
+    created = client.post(
+        "/todos",
+        json={"title": "Keep priority", "priority": "high"},
+    ).json()
+
+    response = client.patch(
+        f"/todos/{created['id']}",
+        json={"title": None, "priority": None},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["title"] == "Keep priority"
+    assert body["priority"] == "high"
+
+    sorted_response = client.get("/todos", params={"sort": "priority"})
+    assert sorted_response.status_code == 200
+
+
 def test_patch_todo_returns_404_for_missing_id() -> None:
     response = client.patch("/todos/missing-id", json={"completed": True})
 

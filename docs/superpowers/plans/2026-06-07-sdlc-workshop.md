@@ -850,6 +850,26 @@ def test_patch_todo_updates_partial_fields() -> None:
     assert listed == body
 
 
+def test_patch_todo_ignores_explicit_null_fields() -> None:
+    created = client.post(
+        "/todos",
+        json={"title": "Keep priority", "priority": "high"},
+    ).json()
+
+    response = client.patch(
+        f"/todos/{created['id']}",
+        json={"title": None, "priority": None},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["title"] == "Keep priority"
+    assert body["priority"] == "high"
+
+    sorted_response = client.get("/todos", params={"sort": "priority"})
+    assert sorted_response.status_code == 200
+
+
 def test_patch_todo_returns_404_for_missing_id() -> None:
     response = client.patch("/todos/missing-id", json={"completed": True})
 
@@ -1008,7 +1028,7 @@ def post_todo(payload: TodoCreate) -> Todo:
 
 @app.patch("/todos/{todo_id}", response_model=Todo)
 def patch_todo(todo_id: str, payload: TodoUpdate) -> Todo:
-    updated = store_update_todo(todo_id, payload.model_dump(exclude_unset=True))
+    updated = store_update_todo(todo_id, payload.model_dump(exclude_unset=True, exclude_none=True))
     if updated is None:
         raise HTTPException(status_code=404, detail="Todo not found")
     return updated
@@ -1155,6 +1175,26 @@ def test_patch_todo_updates_partial_fields() -> None:
 
     listed = next(todo for todo in client.get("/todos").json() if todo["id"] == created["id"])
     assert listed == body
+
+
+def test_patch_todo_ignores_explicit_null_fields() -> None:
+    created = client.post(
+        "/todos",
+        json={"title": "Keep priority", "priority": "high"},
+    ).json()
+
+    response = client.patch(
+        f"/todos/{created['id']}",
+        json={"title": None, "priority": None},
+    )
+
+    assert response.status_code == 200
+    body = response.json()
+    assert body["title"] == "Keep priority"
+    assert body["priority"] == "high"
+
+    sorted_response = client.get("/todos", params={"sort": "priority"})
+    assert sorted_response.status_code == 200
 
 
 def test_patch_todo_returns_404_for_missing_id() -> None:
@@ -1342,7 +1382,7 @@ def post_todo(payload: TodoCreate) -> Todo:
 
 @app.patch("/todos/{todo_id}", response_model=Todo)
 def patch_todo(todo_id: str, payload: TodoUpdate) -> Todo:
-    updated = store_update_todo(todo_id, payload.model_dump(exclude_unset=True))
+    updated = store_update_todo(todo_id, payload.model_dump(exclude_unset=True, exclude_none=True))
     if updated is None:
         raise HTTPException(status_code=404, detail="Todo not found")
     return updated
