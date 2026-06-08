@@ -33,7 +33,7 @@ By the end of this station you can:
 
 The full loop normally takes **20–45 minutes wall-clock** — alert evaluation, SRE investigation, issue creation, Cloud Agent pickup, PR review, container rebuild, redeploy, and alert auto-resolve all take real time. Most participants will **not** complete it live, and that's fine.
 
-> **This station is a follow-along reference of an end-to-end workflow, not a fork-this-exact-repo exercise.** The intro teaser carries the payoff in 60–90 seconds (see [`teaser-recording.md`](teaser-recording.md)); the live run is best-effort. Branch/CD mechanics are deliberately left open so you can reproduce the *shape* of the loop in your own repo.
+> **This station is a follow-along reference of an end-to-end workflow, not a fork-this-exact-repo exercise.** The intro teaser carries the payoff in 60–90 seconds; the live run is best-effort. Branch/CD mechanics are deliberately left open so you can reproduce the *shape* of the loop in your own repo.
 
 This station consumes the `/version` endpoint and the `BUILD_SHA` deployment wiring already built into the app. Don't rebuild that mechanism here — use it to correlate the deployed app with the commit currently running.
 
@@ -73,10 +73,18 @@ This station consumes the `/version` endpoint and the `BUILD_SHA` deployment wir
 1. Run the deploy script from the repo root:
 
    ```bash
+   # macOS / Linux
    ./scripts/deploy.sh
    ```
 
+   ```powershell
+   # Windows (PowerShell)
+   ./scripts/deploy.ps1
+   ```
+
    > A `make deploy` convenience wrapper is the intended alias for this command; until it exists, call the script directly. The script provisions or updates ACR, Azure Container Apps, Static Web Apps, Log Analytics, Application Insights, and the 5xx metric alert.
+
+   > **Region:** the deploy targets **EU regions** by default (`westeurope`). If your subscription lacks a region, override it — `LOCATION=swedencentral ./scripts/deploy.sh` (or `$env:LOCATION='swedencentral'` on Windows). See [Choose Your Deployment Region](../../prerequisites.md#5-choose-your-deployment-region-operate-station) for the full allowed-region list.
 
 2. Set `BACKEND_URL` from the deployed Container App. These names match the workshop defaults used by the deploy script:
 
@@ -100,7 +108,7 @@ This station consumes the `/version` endpoint and the `BUILD_SHA` deployment wir
 
 **What & why:** give the SRE Agent exactly enough access to diagnose — and nothing more. Least privilege is the safety story of this whole pattern: the agent can read telemetry and write an issue, but it cannot deploy or push code.
 
-Follow [`sre-agent-onboarding.md`](sre-agent-onboarding.md). Grant **only** these scopes:
+Onboard the SRE Agent with **only** these scopes:
 
 - Azure Monitor **Reader** on the workshop resource group
 - **Reader** on the Application Insights component
@@ -116,10 +124,11 @@ Use either the provided branch or the standalone patch.
 
 ### Option A: use the provided branch
 
+The `broken-priority-handler` branch already exists on the upstream repo, so just fetch it and open a PR:
+
 ```bash
 git fetch origin broken-priority-handler
 git switch broken-priority-handler
-git push -u origin broken-priority-handler
 gh pr create --base main --head broken-priority-handler --title "test: inject priority handler incident" --body "Workshop incident seed: priority sorting returns HTTP 500."
 ```
 
@@ -158,9 +167,9 @@ Merge that PR to deploy the broken handler.
 3. Watch the SRE Agent investigate App Insights request failures and exceptions.
 4. Confirm the SRE Agent calls `GET /version` and uses the returned `commit` as the suspected build SHA.
 5. Confirm the SRE Agent opens a GitHub Issue using [`.github/ISSUE_TEMPLATE/sre-incident.md`](../../.github/ISSUE_TEMPLATE/sre-incident.md).
-6. Use the Cloud Agent setup from [`cloud-agent-setup.md`](cloud-agent-setup.md) so Copilot Cloud Agent opens a PR that restores the correct `PRIORITY_RANK[todo.priority.value]` lookup.
+6. Make sure **Copilot Cloud Agent** is enabled for the repo so it picks up the issue and opens a PR that restores the correct `PRIORITY_RANK[todo.priority.value]` lookup.
 7. Review and merge the Cloud Agent PR.
-8. Wait for CD to rebuild and redeploy. If CD is not automatic, run `./scripts/deploy.sh`.
+8. Wait for CD to rebuild and redeploy. If CD is not automatic, run `./scripts/deploy.sh` (or `./scripts/deploy.ps1` on Windows).
 9. Re-run the endpoint check and wait for the alert to auto-resolve:
 
    ```bash
@@ -172,18 +181,29 @@ Merge that PR to deploy the broken handler.
 
 ## 🌱 Phase 5: Stretch — A Second Scenario
 
-Run [`config-error-stretch.md`](config-error-stretch.md) after the priority incident is fixed. This stretch incident changes runtime configuration so the app fails **before** request handling — teaching a different diagnosis path: container startup logs and revision configuration instead of a code typo in the priority handler.
+As a second scenario after the priority incident is fixed, inject a **runtime-configuration error** instead of a code bug — for example, set a bad environment variable on the Container App revision so the app fails **before** request handling. This teaches a different diagnosis path: container startup logs and revision configuration instead of a code typo in the priority handler.
 
 ## 🛟 Troubleshooting
 
-Use [`troubleshooting.md`](troubleshooting.md) for the four expected failure modes: the alert isn't firing, the SRE Agent isn't seeing logs, the Cloud Agent didn't pick up the issue, and the PR didn't deploy.
+Four failure modes are common — and each maps to one scope in the loop:
+
+- **The alert isn't firing.** Check the 5xx metric alert rule and that failing traffic actually reached Application Insights.
+- **The SRE Agent isn't seeing logs.** Confirm its Azure Monitor **Reader** scope on the resource group and the App Insights component.
+- **The Cloud Agent didn't pick up the issue.** Confirm Copilot Cloud Agent is enabled for the repo and the issue was created.
+- **The PR didn't deploy.** Confirm the CD path ran (or run `./scripts/deploy.sh` / `./scripts/deploy.ps1` manually) and the new build SHA is live via `/version`.
 
 ## 🧹 Cleanup
 
 Azure resources keep costing money while they exist. When you're done:
 
 ```bash
+# macOS / Linux
 ./scripts/destroy.sh
+```
+
+```powershell
+# Windows (PowerShell)
+./scripts/destroy.ps1
 ```
 
 ## ✅ Wrap-Up Checkpoint

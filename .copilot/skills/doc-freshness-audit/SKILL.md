@@ -30,7 +30,7 @@ Concrete steps:
    - Backend routes in `app/backend/app/main.py`: `/health`, `/version`, `/todos`.
    - Backend models in `app/backend/app/models.py`: `Todo`, `TodoCreate`, `TodoUpdate`, `Priority`.
    - Frontend files in `app/frontend/src`: `api.ts`, `types.ts`, `App.tsx`, components.
-   - Scripts in `scripts/`: `preflight.sh`, `deploy.sh`, `reset.sh`, `destroy.sh`.
+   - Scripts in `scripts/`: `preflight`, `deploy`, `reset`, `destroy` — each with `.sh` (macOS/Linux) and `.ps1` (Windows) variants that should stay in sync.
    - Workflows under `.github/workflows/`.
    - Copilot skills under `.copilot/skills/`, and any Squad config under `.squad/`
      (model IDs in `.squad/config.json`, roles in `.squad/team.md`).

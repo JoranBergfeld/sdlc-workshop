@@ -36,7 +36,7 @@ Concrete steps:
 5. Frontend lens: explain `app/frontend/src/App.tsx`, `api.ts`, `types.ts`,
    `components/`, and `__tests__/`.
 6. Operations lens: explain `app/backend/Dockerfile`, `infra/main.bicep`,
-   `scripts/preflight.sh`, `scripts/deploy.sh`, and `.github/workflows/`.
+   `scripts/preflight.{sh,ps1}`, `scripts/deploy.{sh,ps1}`, and `.github/workflows/`.
 7. Write a `Where to start` table for common goals: extend the app (e.g. bulk delete),
    fix the broken priority handler, update docs, deploy or reset the app.
 8. Add a five-question self-check quiz with answers.

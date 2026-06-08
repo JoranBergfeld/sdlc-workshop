@@ -7,6 +7,9 @@ Pinned tool versions: the release owner records the OpenSpec CLI version pin fro
 OpenSpec is a lightweight structured spec system where a change lives in `openspec/changes/<change-id>/` with `proposal.md`, `tasks.md`, `design.md`, and spec deltas. For this lab, the change describes creating the **whole TODO app**, so the change id is `todo-app`.
 
 ## How to use it
+
+> **Requires the OpenSpec CLI** — `npm i -g @fission-ai/openspec` (see [`prerequisites.md`](../../prerequisites.md#plan--optional-only-if-you-author-specs-yourself)). Skip the install if you only want to read the reference change under [`specs/openspec/changes/todo-app/`](../../specs/openspec/changes/todo-app/).
+
 Create the change:
 
 ```bash

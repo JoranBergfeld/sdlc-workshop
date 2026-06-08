@@ -1,5 +1,28 @@
-@description('Azure region for regional resources.')
-param location string = resourceGroup().location
+@description('Azure region for the regional resources (ACR, Container Apps, Log Analytics, Application Insights, alert). All listed regions are EU-based and verified to support every resource type used here.')
+@allowed([
+  'westeurope'
+  'northeurope'
+  'swedencentral'
+  'francecentral'
+  'germanywestcentral'
+  'norwayeast'
+  'switzerlandnorth'
+  'uksouth'
+  'italynorth'
+  'polandcentral'
+  'spaincentral'
+])
+param location string = 'westeurope'
+
+@description('Azure region for the Static Web App. Static Web Apps support only a small set of regions; West Europe is the single EU option (the others are US/Asia fallbacks).')
+@allowed([
+  'westeurope'
+  'eastus2'
+  'centralus'
+  'westus2'
+  'eastasia'
+])
+param staticWebAppLocation string = 'westeurope'
 
 @description('Lowercase prefix used for resource names. Use letters, numbers, and hyphens.')
 param namePrefix string
@@ -27,7 +50,6 @@ var appInsightsName = take('${namePrefix}-appi-${uniqueSuffix}', 64)
 var containerEnvName = take('${namePrefix}-aca-env-${uniqueSuffix}', 32)
 var containerAppName = take('${namePrefix}-backend', 32)
 var staticWebAppName = take('${namePrefix}-swa-${uniqueSuffix}', 60)
-var staticWebAppLocation = 'eastus2'
 var alertName = take('${namePrefix}-backend-5xx', 64)
 var commonTags = {
   workshop: 'sdlc'

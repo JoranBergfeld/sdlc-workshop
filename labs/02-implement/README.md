@@ -8,7 +8,7 @@ The second station on the SDLC is **implementation**. Here you take a spec — i
 
 ## 🤔 Why This Matters
 
-A single Copilot chat is one generalist doing everything at one cost and one quality level. Real engineering teams are specialists who route work to whoever owns it, escalate the hard problems, review each other, and remember decisions. A **Squad** brings that shape to agents: cheap models do prose and routine coverage, the strongest model is reserved for data-shape and security judgment, routing picks the right owner, and **memory persists across sessions** so the team stops re-explaining itself. Some of what you'll do here — like a multi-agent standup — a single-agent Copilot literally cannot do. This station makes the leap from "an agent" to "a team of agents" concrete.
+A single Copilot chat is one generalist doing everything at one cost and one quality level. Real engineering teams are specialists who route work to whoever owns it, escalate the hard problems, review each other, and remember decisions. A **Squad** brings that shape to agents: cheap models do prose and routine coverage, the strongest model is reserved for data-shape and security judgment, routing picks the right owner, and **memory persists across sessions** so the team stops re-explaining itself. Some of what you'll do here — like a multi-agent status round — a single-agent Copilot literally cannot do. This station makes the leap from "an agent" to "a team of agents" concrete.
 
 ## 🎯 What You'll Learn
 
@@ -233,13 +233,15 @@ Squad's memory is **local `.squad/` files**, and this workshop demonstrates it g
 
 Do this:
 
-1. Run a standup before creating any workshop memory:
+1. Run a status round before creating any workshop memory:
 
    ```text
-   > Run a standup focused on a first pass at the priority feature.
+   > Run a status round focused on a first pass at the priority feature.
    ```
 
-   Roles with nothing to recall should honestly say `No live workshop memory yet`.
+   This uses the **`status-round`** skill (introduced in Feature 7) — a stand-up-style
+   round across workstreams. Roles with nothing to recall should honestly say
+   `No live workshop memory yet`.
 
 2. Establish one durable decision as a user directive:
 
@@ -260,10 +262,10 @@ Do this:
    squad memory audit
    ```
 
-4. Run a second standup and compare:
+4. Run a second status round and compare:
 
    ```text
-   > Run a standup focused on a second pass, after the priority decision.
+   > Run a status round focused on a second pass, after the priority decision.
    ```
 
    - What changed in the Memory note column?
@@ -277,10 +279,16 @@ If your store already has unrelated entries, leave them alone. The point is to c
 
 Skills are reusable **knowledge files** at `.copilot/skills/<name>/SKILL.md`. They are
 **Copilot skills** — any Copilot agent reads them when relevant, including each Squad
-role driving this lab. There is no `squad skill run` command. List them:
+role driving this lab. There is no `squad skill run` command.
+
+> **Heads-up:** `.copilot/skills/` also contains Squad's own **system** skills (routing,
+> reviewer protocol, economy mode, and the like) — a few dozen directories in total.
+> The **six workshop skills** are the ones in the table below. A bare "what skills exist?"
+> prompt may return nothing useful or an overwhelming list, so be explicit and anchor on
+> the path:
 
 ```text
-> List the available skills and say when each one applies.
+> Look in .copilot/skills/ and, focusing on the six workshop skills (status-round, spec-to-tasks, generate-adr, doc-freshness-audit, codebase-onboarding-tour, ceremonies), tell me what each one does and when it applies.
 ```
 
 This workshop ships six:
@@ -321,6 +329,14 @@ Roles you should see involved: tests (failing-first), backend (`Priority`,
 `TodoCreate.priority`, `TodoUpdate.priority`, `migrate_priorities`,
 `/todos?sort=priority`), frontend (`PrioritySelect`, priority display, sort toggle),
 reviewer (final diff vs spec).
+
+> **Reviewer protocol — the single-specialist case.** A reviewer rejection is normal
+> here (it's what triggers a Retrospective). Squad's lockout rule then asks a *different*
+> agent to revise — but this team has only one backend engineer (`vader`) and one
+> frontend engineer (`luke`), so a rejected change in their domain has no peer to hand
+> to. Route the revision to the architect (`yoda`), who fixes it under the specialist's
+> contract, or tell the Coordinator to lift the lockout. Don't let it reassign a backend
+> fix to the tester (`chewie`).
 
 Validation (your terminal):
 

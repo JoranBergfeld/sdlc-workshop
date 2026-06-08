@@ -5,6 +5,7 @@ ROOT_DIR=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
 RESOURCE_GROUP="${RESOURCE_GROUP:-rg-sdlc-workshop}"
 LOCATION="${LOCATION:-westeurope}"
 NAME_PREFIX="${NAME_PREFIX:-sdlcworkshop}"
+STATIC_WEB_APP_LOCATION="${STATIC_WEB_APP_LOCATION:-westeurope}"
 IMAGE_REPOSITORY="${IMAGE_REPOSITORY:-todo-backend}"
 BUILD_SHA=$(git -C "$ROOT_DIR" rev-parse HEAD)
 BICEP_FILE="$ROOT_DIR/infra/main.bicep"
@@ -38,7 +39,7 @@ az deployment group create \
   --name infra-bootstrap \
   --resource-group "$RESOURCE_GROUP" \
   --template-file "$BICEP_FILE" \
-  --parameters location="$LOCATION" namePrefix="$NAME_PREFIX" buildSha="$BUILD_SHA" frontendOrigin='*' \
+  --parameters location="$LOCATION" namePrefix="$NAME_PREFIX" staticWebAppLocation="$STATIC_WEB_APP_LOCATION" buildSha="$BUILD_SHA" frontendOrigin='*' \
   >/dev/null
 
 ACR_LOGIN_SERVER=$(az deployment group show \
@@ -70,7 +71,7 @@ az deployment group create \
   --name infra \
   --resource-group "$RESOURCE_GROUP" \
   --template-file "$BICEP_FILE" \
-  --parameters location="$LOCATION" namePrefix="$NAME_PREFIX" backendImage="$BACKEND_IMAGE" buildSha="$BUILD_SHA" frontendOrigin="${FRONTEND_ORIGIN:-*}" \
+  --parameters location="$LOCATION" namePrefix="$NAME_PREFIX" staticWebAppLocation="$STATIC_WEB_APP_LOCATION" backendImage="$BACKEND_IMAGE" buildSha="$BUILD_SHA" frontendOrigin="${FRONTEND_ORIGIN:-*}" \
   >/dev/null
 
 BACKEND_URL=$(az deployment group show \
@@ -100,7 +101,7 @@ if [[ -z "${FRONTEND_ORIGIN:-}" ]]; then
     --name infra \
     --resource-group "$RESOURCE_GROUP" \
     --template-file "$BICEP_FILE" \
-    --parameters location="$LOCATION" namePrefix="$NAME_PREFIX" backendImage="$BACKEND_IMAGE" buildSha="$BUILD_SHA" frontendOrigin="$FRONTEND_ORIGIN" \
+    --parameters location="$LOCATION" namePrefix="$NAME_PREFIX" staticWebAppLocation="$STATIC_WEB_APP_LOCATION" backendImage="$BACKEND_IMAGE" buildSha="$BUILD_SHA" frontendOrigin="$FRONTEND_ORIGIN" \
     >/dev/null
 fi
 

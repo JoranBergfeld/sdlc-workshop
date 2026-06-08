@@ -71,7 +71,8 @@ cd sdlc-workshop
 cat prerequisites.md
 
 # 3. Validate your environment (Operate station needs Azure)
-./scripts/preflight.sh
+./scripts/preflight.sh          # macOS / Linux
+./scripts/preflight.ps1         # Windows (PowerShell)
 
 # 4. Pick a station and dive in
 cat labs/01-plan/README.md     # Plan
@@ -117,11 +118,11 @@ sdlc-workshop/
 ├── .squad/                       # Committed, pre-built 8-role Squad
 ├── infra/
 │   └── main.bicep                # ACR, ACA, SWA, Log Analytics, App Insights, 5xx alert
-└── scripts/
-    ├── preflight.sh              # Day-before validation
-    ├── deploy.sh                 # One-command deploy
-    ├── reset.sh                  # Re-arm the incident / reset app state
-    └── destroy.sh                # Teardown
+└── scripts/                      # .sh (macOS/Linux) + .ps1 (Windows) variants
+    ├── preflight.sh / .ps1       # Day-before validation
+    ├── deploy.sh / .ps1          # One-command deploy
+    ├── reset.sh / .ps1           # Re-arm the incident / reset app state
+    └── destroy.sh / .ps1         # Teardown
 ```
 
 ---
@@ -130,7 +131,7 @@ sdlc-workshop/
 
 - [ ] You're comfortable with in-editor GitHub Copilot (this workshop goes beyond it).
 - [ ] You've read [`prerequisites.md`](prerequisites.md) and installed the tools for the station(s) you'll attempt.
-- [ ] For the Operate station: you have an Azure subscription with rights to create resources, and you've run `./scripts/preflight.sh` successfully.
+- [ ] For the Operate station: you have an Azure subscription with rights to create resources, and you've run `./scripts/preflight.sh` (macOS/Linux) or `./scripts/preflight.ps1` (Windows) successfully.
 - [ ] You accept the **buffet** premise — you will not finish everything, and that's the point.
 
 ---

@@ -174,10 +174,10 @@ Each maps to different roles activating prominently.
 ### Materials provided for SRE section
 
 - Bicep templates (`infra/main.bicep`)
-- Pre-flight validation script (`scripts/preflight.sh`) — checks Azure login + subscription rights + resource-provider registration, Copilot/Cloud Agent enablement, required tools/models, and runs `squad doctor`. Intended to be run **the day before**, not during the workshop.
-- One-command deploy script (`scripts/deploy.sh` with a `make deploy` wrapper)
+- Pre-flight validation script (`scripts/preflight.sh` / `.ps1`) — checks Azure login + subscription rights + resource-provider registration, Copilot/Cloud Agent enablement, required tools/models, and runs `squad doctor`. Intended to be run **the day before**, not during the workshop.
+- One-command deploy script (`scripts/deploy.sh` / `.ps1` with a `make deploy` wrapper)
 - Build-version wiring: app emits its build SHA/version into App Insights and exposes a `/version` endpoint, so the SRE Agent can ground its correlation in the actually-running build
-- Reset / re-arm script (`scripts/reset.sh`) so the incident can be run more than once
+- Reset / re-arm script (`scripts/reset.sh` / `.ps1`) so the incident can be run more than once
 - SRE Agent onboarding walkthrough with screenshots (because UI flows change frequently)
 - GitHub Cloud Agent setup guide: PAT / GitHub App permissions, issue template the SRE Agent uses (Cloud Agent simply opens a PR — we don't prescribe a "good" GitHub setup beyond that)
 - Known-broken priority-handler version (provided as a branch or a patch you can apply in your own repo) + optional config-error variant
@@ -224,11 +224,11 @@ sdlc-workshop-todo/
 │   └── skills/                  # 6 skills (5 examples + ceremonies playbook)
 ├── infra/
 │   └── main.bicep               # ACR, ACA, SWA, LAW, AppInsights, alert rule
-├── scripts/
-│   ├── preflight.sh             # day-before checks: Azure rights, Copilot/Cloud Agent, tools/models, `squad doctor`
-│   ├── deploy.sh                # one-command deploy
-│   ├── reset.sh                 # re-arm the incident / reset app state
-│   └── destroy.sh               # teardown
+├── scripts/                     # .sh (macOS/Linux) + .ps1 (Windows) variants
+│   ├── preflight.sh / .ps1      # day-before checks: Azure rights, Copilot/Cloud Agent, tools/models, `squad doctor`
+│   ├── deploy.sh / .ps1         # one-command deploy
+│   ├── reset.sh / .ps1          # re-arm the incident / reset app state
+│   └── destroy.sh / .ps1        # teardown
 ├── labs/
 │   ├── 01-plan/
 │   │   ├── README.md            # comparison + decision aid
@@ -295,7 +295,7 @@ Tracked in the session SQL store. High-level groupings:
 - **P. Plan section materials** — three reference specs + three per-tool guides + comparison aid + labs
 - **S. Squad section materials** — committed `.squad/` (8-role team + 3-tier `config.json`) + 6 skills + live memory walkthrough + labs
 - **I. Infra + deploy** — Bicep + preflight/deploy/reset/destroy scripts + build-version wiring (`/version` + telemetry) + GH Actions CI/CD
-- **O. SRE section materials** — known-broken handler version + SRE Agent onboarding guide + Cloud Agent setup guide + issue template + troubleshooting + labs
+- **O. SRE section materials** — known-broken handler version + issue template + Operate lab README (SRE Agent onboarding, Cloud Agent setup, and troubleshooting folded inline) + labs
 - **F. Facilitator materials** — facilitator notes + per-section learning objectives + recap prompts + prerequisites + teardown + post-workshop resource sweeper
 - **D. Slide deck** — separate repo (out of the workshop repo)
 - **V. Validation** — end-to-end dry-run of the SRE→Cloud Agent loop against current product surfaces

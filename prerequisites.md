@@ -29,7 +29,7 @@ You don't need everything to get value. Pick the station(s) you want and install
 
 ## 2. Tools to Install
 
-The pre-flight script (`scripts/preflight.sh`) checks for these. Install whatever matches your chosen station(s).
+The pre-flight script (`scripts/preflight.sh` on macOS/Linux, `scripts/preflight.ps1` on Windows) checks for these. Install whatever matches your chosen station(s).
 
 ### Core (Plan + Implement)
 
@@ -42,6 +42,17 @@ The pre-flight script (`scripts/preflight.sh`) checks for these. Install whateve
 | **Squad CLI** | The 8-role Squad (Implement) | `npm i -g @bradygaster/squad-cli` |
 
 > **Squad is experimental (alpha).** The Implement lab was validated against **squad v0.9.1** (`@bradygaster/squad-cli`). Commands and output may drift in newer releases — if something looks different, trust the live tool over the script.
+
+### Plan — optional (only if you author specs yourself)
+
+The Plan station ships **reference specs for all three tools**, so you can compare them without installing anything. Install a CLI only for the tool you want to author yourself:
+
+| Tool | Why | Install |
+|---|---|---|
+| **OpenSpec CLI** | Author the OpenSpec change in [`openspec.md`](labs/01-plan/openspec.md) (`openspec change add`, `openspec validate`) | `npm i -g @fission-ai/openspec` |
+| **SpecKit (`specify`)** | Run the SpecKit workflow in [`speckit.md`](labs/01-plan/speckit.md) (`/constitution`, `/specify`, `/plan`, `/tasks`) | No install — run via `uvx --from git+https://github.com/github/spec-kit.git specify …` |
+
+> **Both are optional and Plan-only.** The Plan Agent path needs nothing beyond Copilot. OpenSpec and SpecKit evolve quickly — pin the versions you test with (record the OpenSpec CLI version and SpecKit commit you validated) before delivering the workshop.
 
 ### Additional (Operate)
 
@@ -74,7 +85,7 @@ az account set --subscription "<subscription-id-or-name>"
 
 ## 4. Register Azure Resource Providers (Operate station)
 
-The deploy uses Azure Container Apps, Container Registry, Static Web Apps, Log Analytics, and Application Insights. Their resource providers must be registered on your subscription. `scripts/preflight.sh` does this for you, but you can run it manually:
+The deploy uses Azure Container Apps, Container Registry, Static Web Apps, Log Analytics, and Application Insights. Their resource providers must be registered on your subscription. The pre-flight script (`scripts/preflight.sh` on macOS/Linux, `scripts/preflight.ps1` on Windows) does this for you, but you can run it manually:
 
 ```bash
 az provider register --namespace Microsoft.App
@@ -92,12 +103,45 @@ az provider show --namespace Microsoft.App --query registrationState -o tsv
 
 ---
 
-## 5. Run the Pre-flight Check
+## 5. Choose Your Deployment Region (Operate station)
+
+By default everything deploys to **EU regions** — no arguments needed. The Bicep template exposes two region parameters with hard-validated allowed lists, so an invalid region is rejected before anything is provisioned:
+
+| Parameter | Env var (scripts) | Default | Allowed values |
+| --- | --- | --- | --- |
+| `location` (ACR, Container Apps, Log Analytics, App Insights, alert) | `LOCATION` | `westeurope` | `westeurope`, `northeurope`, `swedencentral`, `francecentral`, `germanywestcentral`, `norwayeast`, `switzerlandnorth`, `uksouth`, `italynorth`, `polandcentral`, `spaincentral` |
+| `staticWebAppLocation` (Static Web App) | `STATIC_WEB_APP_LOCATION` | `westeurope` | `westeurope`, `eastus2`, `centralus`, `westus2`, `eastasia` |
+
+> **Why two parameters?** Azure Static Web Apps are available in only a handful of regions, and **West Europe is the single EU option** — it can't follow `location` into Sweden, France, etc. The main resources stay flexible across 11 EU regions; the Static Web App defaults to West Europe with US/Asia regions as fallbacks.
+
+If your subscription doesn't have a region enabled, pick another from the allowed list. Override via environment variables:
+
+```bash
+# macOS / Linux — e.g. run everything in Sweden Central
+LOCATION=swedencentral ./scripts/deploy.sh
+```
+
+```powershell
+# Windows (PowerShell)
+$env:LOCATION = 'swedencentral'; ./scripts/deploy.ps1
+```
+
+To add a region that isn't listed, edit the `@allowed()` lists in [`infra/main.bicep`](infra/main.bicep) — but verify the region supports **every** resource type first (`az provider show --namespace Microsoft.Web --query "resourceTypes[?resourceType=='staticSites'].locations | [0]"`).
+
+---
+
+## 6. Run the Pre-flight Check
 
 From the repo root:
 
 ```bash
+# macOS / Linux
 ./scripts/preflight.sh
+```
+
+```powershell
+# Windows (PowerShell)
+./scripts/preflight.ps1
 ```
 
 This single script validates the whole environment so there are no surprises during the workshop. It checks:
@@ -115,7 +159,7 @@ A clean run ends with `==> Preflight complete`. Two Squad warnings about `vscode
 
 ---
 
-## 6. Smoke-Test Locally (optional but recommended)
+## 7. Smoke-Test Locally (optional but recommended)
 
 Confirm the app runs before deploying anything.
 
@@ -143,7 +187,13 @@ npm run dev            # serves on http://localhost:5173
 The Operate station provisions real Azure resources (Container Apps, Container Registry, Static Web Apps, Log Analytics, Application Insights). Costs are modest for a workshop session, but **resources keep costing money while they exist**. When you're done:
 
 ```bash
+# macOS / Linux
 ./scripts/destroy.sh
+```
+
+```powershell
+# Windows (PowerShell)
+./scripts/destroy.ps1
 ```
 
 Budget a few dollars to be safe, and tear down promptly. Log Analytics soft-delete and name collisions can bite if a resource group is left half-deleted.
@@ -152,7 +202,7 @@ Budget a few dollars to be safe, and tear down promptly. Log Analytics soft-dele
 
 ## You're Ready 🎉
 
-When `./scripts/preflight.sh` passes (or, for Plan/Implement only, you have Copilot and the repo), pick a station:
+When `./scripts/preflight.sh` (macOS/Linux) or `./scripts/preflight.ps1` (Windows) passes (or, for Plan/Implement only, you have Copilot and the repo), pick a station:
 
 - 🧩 [Plan](labs/01-plan/README.md)
 - 🛠️ [Implement](labs/02-implement/README.md)

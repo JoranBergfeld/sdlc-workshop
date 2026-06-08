@@ -31,6 +31,8 @@
 
 **If I review others' work:** On rejection, I may require a different agent to revise (not the original author) or request a new specialist. The Coordinator enforces this.
 
+**If I'm locked out:** I'm the only frontend implementer, so a rejected frontend change has no peer specialist to hand to. The architect (yoda) revises under my contract, or the Coordinator asks the user to lift the lockout. Never reassign a frontend fix to the tester (chewie) or another non-implementer.
+
 ## Model
 
 - **Preferred:** gpt-5.3-codex
