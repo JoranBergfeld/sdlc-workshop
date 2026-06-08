@@ -4654,6 +4654,26 @@ Expected: `git branch --list 'checkpoint/*'` lists `checkpoint/03-operate-ready`
 
 ## Phase 5: Squad Section Materials
 
+> ⚠️ **SUPERSEDED (2026-06-08).** This phase was originally authored against a
+> **fictional** Squad CLI surface (`squad/squad.yaml`, `squad skill run <name>`, and
+> `squad doctor` "reporting roles/skills/models"). None of that exists in the real
+> `squad` CLI (v0.9.1, `@bradygaster/squad-cli`). The Squad materials were refactored
+> to the real CLI:
+>
+> - Config lives in a committed, post-`init` **`.squad/`** directory (not `squad/squad.yaml`).
+> - Per-agent models are in **`.squad/config.json`** → `agentModelOverrides`
+>   (`MAI-Code-1-Flash` / `gpt-5.3-codex` / `claude-opus-4.6`), mirrored in each
+>   charter's `## Model` section.
+> - Skills are passive knowledge files at **`.squad/skills/<name>/SKILL.md`** that
+>   agents read — there is **no** `squad skill run`. Work is driven conversationally
+>   by launching `squad`.
+> - `squad doctor` validates only the **shape** of `.squad/`.
+>
+> **Do not regenerate `squad/squad.yaml` or any `squad skill run` content from the
+> steps below.** The authoritative material is the committed `.squad/` directory and
+> `labs/02-implement/README.md`. The original steps are retained below for historical
+> context only.
+
 **Depends on:** Phase 1, Phase 2 (app to work against)
 
 ### Task 5.1: Create the Squad role configuration

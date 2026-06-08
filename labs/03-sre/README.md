@@ -1,30 +1,82 @@
-# Lab 03: SRE / Operate
+# 🔧 Operate Station — Watch Agents Close the Incident Loop
 
-This lab shows the operate-side handoff: Azure alert -> SRE Agent diagnosis -> GitHub Issue -> Copilot Cloud Agent PR -> human review -> redeploy -> alert clears.
+> **Station goal:** see a real incident get diagnosed, handed off, fixed, and verified by **two agents passing the baton** across the dev/ops boundary — with a human only reviewing and merging.
 
-This lab consumes the Phase 1 `/version` endpoint and the Phase 3 `BUILD_SHA` deployment wiring. Do not rebuild that mechanism here; use it to correlate the deployed app with the commit that is currently running.
+## 📖 Overview
 
-## Timing reality
+The final station on the SDLC is **operating** what you built. You'll deploy the TODO app to Azure, onboard an **Azure SRE Agent** with least-privilege access, inject a deliberate regression into the priority feature, and then watch the end-to-end loop close:
 
-The full loop normally takes 20-45 minutes wall-clock because alert evaluation, SRE Agent investigation, issue creation, Cloud Agent pickup, PR review, container rebuild, redeploy, and alert auto-resolve all take time. The workshop intro should use the 60-90 second pre-recorded teaser described in `teaser-recording.md`; the live lab run is best-effort follow-along material.
+> **Azure alert → SRE Agent diagnoses (logs + the running build's commit) → GitHub Issue → Copilot Cloud Agent opens a PR → human review → merge → redeploy → alert auto-resolves.**
 
-## What you will produce
+This is the workshop's punchline. In the Plan station you specced a feature; in the Implement station a Squad built it; here you watch agents *operate* it — one agent diagnosing in production and a second agent writing the fix.
 
-- A deployed backend on Azure Container Apps and frontend on Azure Static Web Apps
-- An SRE Agent connected to the Azure alert and the GitHub repository
-- A deliberate priority-sort incident that returns HTTP 500 from `GET /todos?sort=priority`
-- A GitHub Issue using `.github/ISSUE_TEMPLATE/sre-incident.md`
-- A Copilot Cloud Agent PR that restores correct priority sorting
+## 🤔 Why This Matters
 
-## Phase 1: Deploy
+Incident response is where "Copilot as an agent" stops being a developer convenience and becomes an **operations capability**. The interesting moment isn't any single agent — it's the **handoff**: the SRE Agent never touches code, and the Cloud Agent never touches Azure. Each works within tight, least-privilege scopes, and the GitHub Issue is the contract between them. That separation is exactly what makes the pattern safe enough to consider for real systems. This station shows the shape of that loop end to end so you can reason about adopting it.
 
-1. Run the deployment wrapper from the repo root:
+## 🧩 The Scenario
+
+> _A change to the priority-sorting handler ships to production. The deployment succeeds, health checks pass, pods are green. But `GET /todos?sort=priority` starts returning HTTP 500. Users notice before the dashboards do. Somewhere between "the build is healthy" and "the feature is broken" is exactly the gap an SRE Agent is built to close — by correlating the failing requests with the specific commit that's actually running._
+
+You'll create that scenario on purpose, then watch the agents detect, diagnose, and remediate it.
+
+## 🎯 What You'll Learn
+
+By the end of this station you can:
+
+- Deploy a containerized app to Azure (Container Apps + Static Web Apps) with one command.
+- Onboard an SRE Agent with **least-privilege** scopes (read-only telemetry, issue-write only).
+- Observe a **closed agent-to-agent loop**: SRE Agent → Issue → Cloud Agent → PR → human → redeploy.
+- Use a `/version` endpoint and build-SHA telemetry to **ground** a diagnosis in the running build.
+
+## ⏱️ Timing Reality
+
+The full loop normally takes **20–45 minutes wall-clock** — alert evaluation, SRE investigation, issue creation, Cloud Agent pickup, PR review, container rebuild, redeploy, and alert auto-resolve all take real time. Most participants will **not** complete it live, and that's fine.
+
+> **This station is a follow-along reference of an end-to-end workflow, not a fork-this-exact-repo exercise.** The intro teaser carries the payoff in 60–90 seconds (see [`teaser-recording.md`](teaser-recording.md)); the live run is best-effort. Branch/CD mechanics are deliberately left open so you can reproduce the *shape* of the loop in your own repo.
+
+This station consumes the `/version` endpoint and the `BUILD_SHA` deployment wiring already built into the app. Don't rebuild that mechanism here — use it to correlate the deployed app with the commit currently running.
+
+## 🏗️ How the Loop Fits Together
+
+```
+   ┌────────────┐   500s    ┌──────────────┐   reads logs +    ┌─────────────┐
+   │  Azure     │ ────────▶ │ Azure Monitor│ ───────────────▶  │  SRE Agent  │
+   │ Container  │  errors   │  5xx alert   │   fires alert     │ (read-only) │
+   │  App       │           └──────────────┘                   └──────┬──────┘
+   └────────────┘                                                     │ correlates
+        ▲                                                             │ failure ↔ /version commit
+        │ redeploy                                                    ▼ opens
+        │                                                      ┌─────────────┐
+   ┌────┴───────┐   merge    ┌──────────────┐   picks up issue │  GitHub     │
+   │  Human     │ ◀───────── │ Copilot Cloud│ ◀─────────────── │  Issue      │
+   │  reviewer  │   PR       │  Agent (PR)  │                  │ (diagnosis) │
+   └────────────┘            └──────────────┘                  └─────────────┘
+```
+
+**The handoff in one line:** the SRE Agent *reads telemetry and writes an issue*; the Cloud Agent *reads the issue and writes a PR*; the human *reviews, merges, and redeploys*. No agent does the other's job.
+
+## 📦 What You'll Produce
+
+- A deployed backend on Azure Container Apps and frontend on Azure Static Web Apps.
+- An SRE Agent connected to the Azure alert and the GitHub repository.
+- A deliberate priority-sort incident that returns HTTP 500 from `GET /todos?sort=priority`.
+- A GitHub Issue created from [`.github/ISSUE_TEMPLATE/sre-incident.md`](../../.github/ISSUE_TEMPLATE/sre-incident.md).
+- A Copilot Cloud Agent PR that restores correct priority sorting.
+
+---
+
+## 🚀 Phase 1: Deploy
+
+**What & why:** stand up the full environment in one command so there's a live system to break. The deploy provisions ACR, the Container Apps environment + app, the Static Web App, Log Analytics, Application Insights, and the 5xx metric alert that drives the whole loop.
+
+1. Run the deploy script from the repo root:
 
    ```bash
-   make deploy
+   ./scripts/deploy.sh
    ```
 
-   Expected: the script provisions or updates ACR, Azure Container Apps, Static Web Apps, Log Analytics, Application Insights, and the 5xx metric alert from Phase 3.
+   > A `make deploy` convenience wrapper is the intended alias for this command; until it exists, call the script directly. The script provisions or updates ACR, Azure Container Apps, Static Web Apps, Log Analytics, Application Insights, and the 5xx metric alert.
 
 2. Set `BACKEND_URL` from the deployed Container App. These names match the workshop defaults used by the deploy script:
 
@@ -42,21 +94,23 @@ The full loop normally takes 20-45 minutes wall-clock because alert evaluation, 
    curl -i "$BACKEND_URL/todos?sort=priority"
    ```
 
-   Expected: `/health` returns `{"status":"ok"}`, `/version` returns JSON with `version` and `commit`, and `/todos?sort=priority` returns HTTP 200 before the incident is injected.
+   **Expected:** `/health` returns `{"status":"ok"}`, `/version` returns JSON with `version` and `commit`, and `/todos?sort=priority` returns **HTTP 200** before the incident is injected.
 
-## Phase 2: Onboard SRE Agent
+## 🤝 Phase 2: Onboard the SRE Agent
 
-Follow `sre-agent-onboarding.md`.
+**What & why:** give the SRE Agent exactly enough access to diagnose — and nothing more. Least privilege is the safety story of this whole pattern: the agent can read telemetry and write an issue, but it cannot deploy or push code.
 
-Grant only these scopes:
+Follow [`sre-agent-onboarding.md`](sre-agent-onboarding.md). Grant **only** these scopes:
 
-- Azure Monitor Reader on the workshop resource group
-- Reader on the Application Insights component
-- GitHub repository `contents:read` and `issues:write` through a fine-grained PAT or GitHub App
+- Azure Monitor **Reader** on the workshop resource group
+- **Reader** on the Application Insights component
+- GitHub repository `contents:read` and `issues:write` via a fine-grained PAT or GitHub App
 
-Point the SRE Agent at the Phase 3 5xx alert and this GitHub repository. The SRE Agent opens an issue; it does not push code.
+Point the SRE Agent at the Phase 1 5xx alert and this GitHub repository. The SRE Agent opens an issue; it does **not** push code.
 
-## Phase 3: Inject incident
+## 💥 Phase 3: Inject the Incident
+
+**What & why:** ship the broken priority handler so `GET /todos?sort=priority` starts returning HTTP 500. This is the realistic "healthy build, broken feature" gap the SRE Agent is built to catch.
 
 Use either the provided branch or the standalone patch.
 
@@ -86,15 +140,11 @@ gh pr create --base main --head inject-priority-incident --title "test: inject p
 
 Merge that PR to deploy the broken handler.
 
-The fix is the reverse of the patch:
+> **The fix is the reverse of the patch.** Applying it flips `GET /todos?sort=priority` from HTTP 200 to HTTP 500; reversing it (`git apply --recount --reverse infra/incident.patch`) is the intended fix the Cloud Agent PR should produce.
 
-```bash
-git apply --recount --reverse infra/incident.patch
-```
+## 👀 Phase 4: Watch the Loop Close
 
-Applying the patch changes `GET /todos?sort=priority` from HTTP 200 to HTTP 500. Reversing the patch is the intended fix that the Cloud Agent PR should produce.
-
-## Phase 4: Watch the loop close
+**What & why:** this is the payoff — observe each agent do its part and hand off cleanly. Watch for the moment the SRE Agent grounds its diagnosis in the *actual running commit* via `/version`.
 
 1. Generate failing traffic after the broken handler deploys:
 
@@ -102,28 +152,46 @@ Applying the patch changes `GET /todos?sort=priority` from HTTP 200 to HTTP 500.
    for i in {1..20}; do curl -s -o /dev/null -w "%{http_code}\n" "$BACKEND_URL/todos?sort=priority"; sleep 3; done
    ```
 
-   Expected: repeated `500` responses.
+   **Expected:** repeated `500` responses.
 
-2. Watch Azure Monitor for the Phase 3 alert to fire.
+2. Watch Azure Monitor for the Phase 1 alert to fire.
 3. Watch the SRE Agent investigate App Insights request failures and exceptions.
 4. Confirm the SRE Agent calls `GET /version` and uses the returned `commit` as the suspected build SHA.
-5. Confirm the SRE Agent opens a GitHub Issue using `.github/ISSUE_TEMPLATE/sre-incident.md`.
-6. Use the Cloud Agent setup from `cloud-agent-setup.md` so Copilot Cloud Agent opens a PR that restores the correct `PRIORITY_RANK[todo.priority.value]` lookup.
+5. Confirm the SRE Agent opens a GitHub Issue using [`.github/ISSUE_TEMPLATE/sre-incident.md`](../../.github/ISSUE_TEMPLATE/sre-incident.md).
+6. Use the Cloud Agent setup from [`cloud-agent-setup.md`](cloud-agent-setup.md) so Copilot Cloud Agent opens a PR that restores the correct `PRIORITY_RANK[todo.priority.value]` lookup.
 7. Review and merge the Cloud Agent PR.
-8. Wait for CD to rebuild and redeploy. If CD is not automatic, run `make deploy`.
-9. Re-run the endpoint check and wait for alert auto-resolve:
+8. Wait for CD to rebuild and redeploy. If CD is not automatic, run `./scripts/deploy.sh`.
+9. Re-run the endpoint check and wait for the alert to auto-resolve:
 
    ```bash
    curl -i "$BACKEND_URL/todos?sort=priority"
    curl -fsS "$BACKEND_URL/version"
    ```
 
-   Expected: `/todos?sort=priority` returns HTTP 200 and `/version` reports the build SHA for the fixed deployment.
+   **Expected:** `/todos?sort=priority` returns **HTTP 200** again, and `/version` reports the build SHA for the fixed deployment.
 
-## Phase 5: Stretch second scenario
+## 🌱 Phase 5: Stretch — A Second Scenario
 
-Run `config-error-stretch.md` after the priority incident has been fixed. The stretch incident changes runtime configuration so the app fails before request handling. It teaches a different diagnosis path: container startup logs and revision configuration instead of a code typo in the priority handler.
+Run [`config-error-stretch.md`](config-error-stretch.md) after the priority incident is fixed. This stretch incident changes runtime configuration so the app fails **before** request handling — teaching a different diagnosis path: container startup logs and revision configuration instead of a code typo in the priority handler.
 
-## Troubleshooting
+## 🛟 Troubleshooting
 
-Use `troubleshooting.md` for the four expected failure modes: alert is not firing, SRE Agent is not seeing logs, Cloud Agent did not pick up the issue, and PR did not deploy.
+Use [`troubleshooting.md`](troubleshooting.md) for the four expected failure modes: the alert isn't firing, the SRE Agent isn't seeing logs, the Cloud Agent didn't pick up the issue, and the PR didn't deploy.
+
+## 🧹 Cleanup
+
+Azure resources keep costing money while they exist. When you're done:
+
+```bash
+./scripts/destroy.sh
+```
+
+## ✅ Wrap-Up Checkpoint
+
+Before leaving this station, make sure you can answer:
+
+- What is each agent allowed to do, and where is that boundary enforced?
+- How did the SRE Agent *ground* its diagnosis in the actually-running build rather than guessing?
+- What artifact is the contract handed from the SRE Agent to the Cloud Agent?
+- What made the alert auto-resolve, and why does that prove the loop closed?
+- How would you reproduce this loop's shape in your own repository?

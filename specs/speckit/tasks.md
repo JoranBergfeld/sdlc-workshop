@@ -1,19 +1,20 @@
-# Tasks: TODO Priority Field
+# Tasks: SDLC Workshop TODO App
 
 ## Phase 1: Backend contract and store
-- [ ] T001 Add backend tests for default priority, explicit priority, PATCH priority update, seeded migration, and priority sorting.
-- [ ] T002 Add `Priority`, `PRIORITY_RANK`, and priority fields to Pydantic models.
-- [ ] T003 Implement `migrate_priorities()` so seeded legacy items become `Priority.medium`.
-- [ ] T004 Implement `GET /todos?sort=priority` high-to-low sorting.
+- [ ] T001 Add backend tests for CRUD, default priority, seeded migration, `404`s, and priority sorting.
+- [ ] T002 Define `Priority`, `PRIORITY_RANK`, and `Todo` / `TodoCreate` / `TodoUpdate` models.
+- [ ] T003 Implement the seeded in-memory store with `migrate_priorities()` and `reset_store()`.
+- [ ] T004 Implement `GET /todos` (created default, priority high-to-low) and `POST` / `PATCH` / `DELETE` with `404` handling.
+- [ ] T005 Implement `GET /health` and `GET /version` (`BUILD_SHA`).
 
 ## Phase 2: Frontend behavior
-- [ ] T005 Add frontend tests for default selector value, submitted priority, priority badge rendering, and priority sort request.
-- [ ] T006 Add priority to frontend types and API helpers.
-- [ ] T007 Add `PrioritySelect` and wire it into `AddTodoForm`.
-- [ ] T008 Render priority in `TodoItem`.
-- [ ] T009 Add `SortToggle` to request priority sorting.
+- [ ] T006 Add frontend tests for add, list rendering, sort toggle, and API behavior.
+- [ ] T007 Define `Priority` / `Todo` types and the API client.
+- [ ] T008 Build `AddTodoForm` with `PrioritySelect` and wire create.
+- [ ] T009 Build `TodoList` / `TodoItem` with complete and delete.
+- [ ] T010 Add `SortToggle` and show the build version from `/version`.
 
 ## Phase 3: End-to-end verification
-- [ ] T010 Run backend pytest for TODO behavior.
-- [ ] T011 Run frontend Vitest tests for TODO UI behavior.
-- [ ] T012 Manually create low, medium, and high TODOs and verify the sorted UI order is high, medium, low.
+- [ ] T011 Run backend pytest.
+- [ ] T012 Run frontend Vitest.
+- [ ] T013 Manually create `low` / `medium` / `high` TODOs and confirm priority sort order is high, medium, low.

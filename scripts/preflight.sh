@@ -82,7 +82,8 @@ if ! gh api "repos/$repo_slug" >/dev/null 2>&1; then
 fi
 printf 'Copilot coding agent must be enabled for this repo. Verify at:\n'
 printf '  https://github.com/%s/settings/copilot/coding_agent\n' "$repo_slug"
-printf 'Model availability for the Squad is validated by `squad doctor` below.\n'
+printf 'The Squad `.squad/` directory is validated for structure by `squad doctor` below.\n'
+printf '(Model availability is not checked by doctor; Squad falls back to a fast model if one is unavailable.)\n'
 
 print_section "Checking local developer tools"
 for tool in "${required_tools[@]}"; do

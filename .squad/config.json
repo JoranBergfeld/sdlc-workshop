@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "agentModelOverrides": {
+    "luke": "gpt-5.3-codex",
+    "vader": "claude-opus-4.6",
+    "threepio": "MAI-Code-1-Flash",
+    "chewie": "MAI-Code-1-Flash",
+    "r2d2": "gpt-5.3-codex",
+    "mace": "gpt-5.3-codex",
+    "yoda": "claude-opus-4.6",
+    "boba": "claude-opus-4.6"
+  }
+}

@@ -55,18 +55,18 @@ Slide flow:
 
 ## Plan section (in Execution block)
 
-**Learning objectives:** by the end you can (a) describe the three spec approaches and the trade-offs between them, (b) produce a usable spec for a small feature, and (c) pick a planning approach that fits your team's constraints.
+**Learning objectives:** by the end you can (a) describe the three spec approaches and the trade-offs between them, (b) produce a usable spec for a small application, and (c) pick a planning approach that fits your team's constraints.
 
-**Premise:** participants pick **one** of three spec approaches and use it to spec the target feature. Reference specs already authored with the other two tools are provided for comparison.
+**Premise:** participants pick **one** of three spec approaches and use it to spec the prepared TODO app. Reference specs already authored with the other two tools are provided for comparison.
 
-**Target feature for the lab:** *Add a 'priority' field to TODO items, sortable in the UI, with a default applied to existing (seeded) items.* Small enough to spec in ~20 min; meaty enough to surface FE/BE/data-shape concerns and let the three tools differentiate.
+**Target for the lab:** *Spec the workshop's TODO app — a FastAPI + React task manager over an in-memory seeded store, with `id`/`title`/`completed`/`priority`/`created_at` items, a REST API (`/health`, `/version`, `/todos` with `sort=created|priority`, plus `POST`/`PATCH`/`DELETE`), legacy items migrated to `medium`, and a UI to list/add/complete/delete/sort.* Small enough to spec in ~20–30 min; meaty enough to surface FE/BE/data-shape/operability concerns and let the three tools differentiate.
 
 ### Per-tool subsection structure (each gets its own guide)
 
 Every tool subsection includes three parts:
 
 - **Description** — what the tool is, who builds it, what artifact it produces
-- **How to use it** — concrete workflow for this feature, with the exact commands / file structures
+- **How to use it** — concrete workflow for this app, with the exact commands / file structures
 - **When to consider it** — decision guidance (install constraints, team style, artifact persistence, workflow shape)
 
 ### The three tools
@@ -78,7 +78,7 @@ Every tool subsection includes three parts:
 
 2. **OpenSpec**
    - **Description:** Lightweight structured spec system. Proposals live in `openspec/changes/<change-id>/`; each contains `proposal.md`, `tasks.md`, `design.md`, `specs/`. Version-controllable, simple format.
-   - **How to use:** `openspec change add priority-field`, edit the proposal, add tasks, define specs. Show how Copilot CLI / VS Code can author each file.
+   - **How to use:** `openspec change add todo-app`, edit the proposal, add tasks, define specs. Show how Copilot CLI / VS Code can author each file.
    - **When to consider:** lightweight structure preferred over a heavier framework; want version-controlled spec history; comfortable with markdown-as-source-of-truth.
 
 3. **SpecKit**
@@ -89,12 +89,12 @@ Every tool subsection includes three parts:
 ### Materials provided for Plan section
 
 - 1-page comparison/decision aid (links into the three subsections)
-- Three reference specs for the priority-field feature, one per tool, in `specs/`
+- Three reference specs for the TODO app, one per tool, in `specs/`
 - Lab handout per tool (`labs/01-plan/<tool>.md`)
 
 ### Stretch
-- Try a second tool on the same feature; compare deltas
-- Spec a more ambitious feature (e.g., "shareable lists") with the tool of your choice
+- Try a second tool on the same app; compare deltas
+- Spec an extension to the app (e.g., "shareable lists" or "due dates") with the tool of your choice
 
 ---
 
@@ -106,30 +106,33 @@ Every tool subsection includes three parts:
 
 ### Squad roles (8) + model-per-task lesson
 
-Three tiers demonstrate cost-vs-capability: **MAI-Code-1-Flash** (Microsoft's in-house coding model, cheapest — announced June 2026), **Codex** (medium), **Claude Opus** (high).
+Three tiers demonstrate cost-vs-capability, pinned per agent in `.squad/config.json` (`agentModelOverrides`) and mirrored in each charter's `## Model` section: **`MAI-Code-1-Flash`** (Microsoft's low-cost Copilot model, cheapest), **`gpt-5.3-codex`** (medium), **`claude-opus-4.6`** (high). `MAI-Code-1-Flash` is out of Squad's built-in catalog (individual-plan availability), so the coordinator falls back to a fast model such as `claude-haiku-4.5` if it's unavailable.
 
-| Role | Default model | Why |
+| Role | Model | Why |
 |---|---|---|
-| Frontend | Codex (medium) | Solid React reasoning at medium cost |
-| Backend | Opus (high) | FastAPI / data logic benefits from the strongest model |
-| Docs | MAI-Code-1-Flash (cheap) | Fast and very cheap; sufficient for prose |
-| Tests | MAI-Code-1-Flash (scaffolding) + Codex (tricky cases) | Demonstrates per-task model selection |
-| DevOps | Codex (medium) | Bicep / GH Actions / scripts |
-| Reviewer | Codex (medium) | Cross-cutting feedback |
-| Architect | Opus (high) | Highest-leverage decisions |
-| Security | Opus (high) | High-stakes |
+| frontend | `gpt-5.3-codex` (medium) | Solid React reasoning at medium cost |
+| backend | `claude-opus-4.6` (high) | FastAPI / data logic benefits from the strongest model |
+| docs | `MAI-Code-1-Flash` (cheap) | Fast and very cheap; sufficient for prose |
+| tests | `MAI-Code-1-Flash` + escalate to `gpt-5.3-codex` | Demonstrates per-task model selection |
+| devops | `gpt-5.3-codex` (medium) | Bicep / GH Actions / scripts |
+| reviewer | `gpt-5.3-codex` (medium) | Cross-cutting feedback |
+| architect | `claude-opus-4.6` (high) | Highest-leverage decisions |
+| security | `claude-opus-4.6` (high) | High-stakes |
 
-Concrete cost/quality lesson baked into the config: cheapest model for repetitive scaffolding/prose, medium for general dev, strongest for tricky/high-stakes work. Validate the Squad setup with `squad doctor` (part of the pre-flight check) before starting.
+Concrete cost/quality lesson baked into the config: cheapest model for repetitive scaffolding/prose, medium for general dev, strongest for tricky/high-stakes work. Validate the `.squad/` shape with `squad doctor` (part of the pre-flight check), then smoke-test the live coordinator conversationally before starting.
 
-### Five pre-built skills (all self-contained, no external systems)
+### Six pre-built skills (`.copilot/skills/<name>/SKILL.md`, Copilot skills agents read)
 
-1. **Squad standup** — every role reports last task / next task / blockers. Showcases multi-agent coordination + memory-across-sessions. *Uniquely Squad — single-agent Copilot literally cannot do this.*
-2. **Spec-to-tasks breakdown** — reads the spec produced in the Plan section, emits a task checklist file. Creates a narrative thread Plan → Implement.
-3. **Generate ADR** — writes `docs/adrs/NNN-title.md` from a decision prompt.
-4. **Doc freshness audit** — Docs role cross-checks `README.md` and `docs/` against the current code; flags stale references.
-5. **Codebase onboarding tour** — Architect explains structure, Backend explains key endpoints, Frontend explains components.
+Skills are passive knowledge files (frontmatter + Context/Patterns/Examples/Anti-Patterns); they are **Copilot skills** any Copilot agent reads when relevant — including each Squad role — and there is no `squad skill run` command. They are applied conversationally.
 
-Skills 1 and 2 get walked through live; 3–5 are reference material participants can explore.
+1. **status-round** — Copilot reports last work / next work / blockers per workstream (backend, frontend, docs, …). Plans multi-part work the way a team would, and showcases live memory.
+2. **spec-to-tasks** — reads the spec produced in the Plan section, emits a task checklist under `docs/tasks/`. Creates a narrative thread Plan → Implement.
+3. **generate-adr** — writes `docs/adrs/NNN-title.md` from a decision prompt.
+4. **doc-freshness-audit** — cross-checks `README.md` and `docs/` against the current code; flags stale references.
+5. **codebase-onboarding-tour** — tours the repo through four lenses: architecture, backend, frontend, and operations.
+6. **ceremonies** — facilitation playbook for the design-review and retrospective ceremonies, run on demand.
+
+Skills 1 and 2 get walked through live (conversationally inside `squad`); 3–6 are reference material participants can explore.
 
 ### Memory deep-dive walkthrough
 
@@ -138,15 +141,15 @@ Skills 1 and 2 get walked through live; 3–5 are reference material participant
 ### Lab task menu
 
 Pick one (or more):
-- Implement the priority-field feature you specced
+- Implement the priority feature from the app you specced
 - Add a "bulk delete" feature
 - Fix a deliberately-introduced bug branch
 
 Each maps to different roles activating prominently.
 
 ### Stretch
-- Modify the squad (add/remove a role, swap model assignments, observe difference)
-- Write a 6th custom skill
+- Modify the squad (add/remove a role, swap model assignments in `.squad/config.json`, observe difference)
+- Write a 7th custom skill
 
 ---
 
@@ -211,9 +214,14 @@ sdlc-workshop-todo/
 ├── app/
 │   ├── backend/                 # FastAPI TODO API
 │   └── frontend/                # React app (SWA-deployable)
-├── squad/
-│   ├── squad.yaml               # 8 roles + 3-tier model assignments (MAI-Code-1-Flash / Codex / Opus)
-│   └── skills/                  # 5 pre-built skills
+├── .squad/                      # committed, post-`init` 8-role Squad (validated by `squad doctor`)
+│   ├── config.json              # agentModelOverrides: MAI-Code-1-Flash / gpt-5.3-codex / claude-opus-4.6
+│   ├── team.md                  # 8 functional roles + coordinator + system agents
+│   ├── routing.md               # path → role routing table
+│   ├── agents/<role>/charter.md # per-role identity + ## Model tier
+│   ├── decisions.md             # team memory (grows live during the lab)
+│   ├── ceremonies.md            # design-review + retrospective
+│   └── skills/                  # 6 skills (5 examples + ceremonies playbook)
 ├── infra/
 │   └── main.bicep               # ACR, ACA, SWA, LAW, AppInsights, alert rule
 ├── scripts/
@@ -247,7 +255,7 @@ Slides are **not** in this repo (separate Deckio or slide repo).
 2. **Cost guardrails** — per-participant ACA + SWA + Log Analytics + App Insights + SRE Agent has real cost. Provide cost estimate in `prerequisites.md` and ensure `destroy.sh` reliably cleans up.
 3. **GitHub access for SRE Agent** — needs PAT or GitHub App with `issues:write` and `contents:read`. Document the permission grant carefully and recommend least-privilege.
 4. **Pace heterogeneity** — buffet philosophy is great but some participants will get stuck. Provide a "skip-ahead checkpoint" per section: pre-baked artifact + branch tag so they can jump forward without finishing the prior section. Facilitators actively guide stuck participants; the "pick any section" design exists to give a stuck participant a start point for the *next* section, not as a self-service golden path.
-5. **Tool & model drift** — OpenSpec / SpecKit / Plan Agent UIs evolve, and model names/availability change fast (MAI-Code-1-Flash / Codex / Opus may be renamed, deprecated, or not enabled on a given org's plan). Pin tool versions in `prerequisites.md`, add a "tested on" date to each lab handout, and provide a fallback model mapping in `squad.yaml`.
+5. **Tool & model drift** — OpenSpec / SpecKit / Plan Agent UIs evolve, and model names/availability change fast (`MAI-Code-1-Flash` / `gpt-5.3-codex` / `claude-opus-4.6` may be renamed, deprecated, or not enabled on a given org's plan; `MAI-Code-1-Flash` is out of Squad's catalog). Pin tool versions in `prerequisites.md`, add a "tested on" date (Squad steps validated against **squad v0.9.1**) to each lab handout, and rely on Squad's automatic fast-tier fallback (e.g. `claude-haiku-4.5`) when a configured model is unavailable.
 6. **Pre-flight / subscription access** — SRE Agent + ACA need subscription-level rights many corporate users lack (resource-provider registration, RBAC/service-principal creation) plus Cloud Agent enablement. If people provision during the workshop, the first half hour is lost. Mitigation: `scripts/preflight.sh` run **the day before**, plus a clear permissions checklist in `prerequisites.md`.
 7. **Loop latency** — the SRE→Cloud loop is ~20–45 min wall-clock; the 90-second intro teaser therefore cannot be truly live. Pre-stage/pre-record the teaser; treat the live in-workshop run as best-effort content insurance.
 
@@ -259,7 +267,7 @@ Slides are **not** in this repo (separate Deckio or slide repo).
 - **Teaser** — pre-recorded as a buffer *and* run live in-workshop (content insurance, given loop latency).
 - **Follow-along, not fork** — Operate is an end-to-end-workflow reference; branch/CD mechanics left open.
 - **Build-version correlation** — app surfaces build SHA/version (telemetry + `/version`) so the SRE Agent grounds its diagnosis.
-- **Models** — 3 tiers: MAI-Code-1-Flash (cheap) / Codex (medium) / Opus (high); validate with `squad doctor`.
+- **Models** — 3 tiers in `.squad/config.json`: `MAI-Code-1-Flash` (cheap, out-of-catalog) / `gpt-5.3-codex` (medium) / `claude-opus-4.6` (high); validate the `.squad/` shape with `squad doctor`.
 - **Pre-flight scripts** — `scripts/preflight.sh` run the day before.
 - **Security out of scope** — incident stays a 500, not a security bug; GHAS + **MDASH** (Microsoft's multi-agent vuln scanner, in Defender) noted only as "go further."
 - **Secrets** — connection strings (kept simple; no managed-identity deep-dive).
@@ -285,7 +293,7 @@ Tracked in the session SQL store. High-level groupings:
 - **R. Repo scaffolding** — create the reference repo skeleton
 - **A. App build** — FastAPI backend + React frontend implementation
 - **P. Plan section materials** — three reference specs + three per-tool guides + comparison aid + labs
-- **S. Squad section materials** — squad.yaml (3-tier models) + 5 skills + live memory walkthrough + labs
+- **S. Squad section materials** — committed `.squad/` (8-role team + 3-tier `config.json`) + 6 skills + live memory walkthrough + labs
 - **I. Infra + deploy** — Bicep + preflight/deploy/reset/destroy scripts + build-version wiring (`/version` + telemetry) + GH Actions CI/CD
 - **O. SRE section materials** — known-broken handler version + SRE Agent onboarding guide + Cloud Agent setup guide + issue template + troubleshooting + labs
 - **F. Facilitator materials** — facilitator notes + per-section learning objectives + recap prompts + prerequisites + teardown + post-workshop resource sweeper
