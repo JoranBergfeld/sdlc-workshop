@@ -65,7 +65,7 @@ def version() -> dict[str, str]:
 def get_todos(sort: Literal["priority", "created"] = "created") -> list[Todo]:
     todos = list_todos()
     if sort == "priority":
-        return sorted(todos, key=lambda todo: (PRIORITY_RANK[todo.priority.value], todo.created_at))
+        return sorted(todos, key=lambda todo: (PRIORITY_RANK[f"{todo.priority.value}_rank"], todo.created_at))
     return todos
 
 
