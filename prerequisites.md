@@ -43,6 +43,14 @@ The pre-flight script (`scripts/preflight.sh` on macOS/Linux, `scripts/preflight
 
 > **Squad is experimental (alpha).** The Implement lab was validated against **squad v0.9.1** (`@bradygaster/squad-cli`). Commands and output may drift in newer releases — if something looks different, trust the live tool over the script.
 
+> **Register the Squad agent (`squad init`).** Besides the `squad` CLI, the coordinator
+> also appears as a selectable Copilot agent in the **VS Code agent dropdown** and the
+> **GitHub Copilot CLI agent picker**, sourced from `.github/agents/squad.agent.md`. This
+> repo commits that file, so a cloned workshop repo already has the **Squad** agent
+> registered. If you skip ahead to the Implement station in **your own repository**
+> instead, run `squad init` once to generate `.github/agents/squad.agent.md` (and the
+> `.squad/` team) so the agent shows up in the dropdown/picker.
+
 ### Plan — optional (only if you author specs yourself)
 
 The Plan station ships **reference specs for all three tools**, so you can compare them without installing anything. Install a CLI only for the tool you want to author yourself:

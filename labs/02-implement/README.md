@@ -71,6 +71,17 @@ data-shape, architecture, and security judgment. The full mapping lives in
 
 ## 🚦 Before You Start
 
+> **Register the Squad agent first.** You can drive Squad's coordinator two ways: the
+> `squad` CLI (used throughout this lab) **and** as a Copilot agent you pick from the
+> **VS Code agent dropdown** or the **GitHub Copilot CLI agent picker**. That picker
+> entry comes from `.github/agents/squad.agent.md`, which **`squad init` generates**.
+> This workshop repo already commits that file, so if you cloned this repo the **Squad**
+> agent is already in the dropdown — no action needed. **If it isn't there — for example,
+> you skipped ahead and are following along in your own repository instead of this one —
+> run `squad init` once** to create `.github/agents/squad.agent.md` and register the
+> agent. In this repo `squad init` runs in **upgrade** mode and leaves your committed
+> `.squad/` team untouched.
+
 1. Confirm you are at the repository root and the app from the Plan/Implement build exists under `app/backend/` and `app/frontend/`.
 2. Validate the Squad setup:
 
